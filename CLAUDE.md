@@ -8,7 +8,7 @@ A web-based multiplayer virtual card table for a standard 52-card deck. 2–4 pl
 
 ### Constraints
 
-- **Hosting**: GitHub Pages (static frontend) + PartyKit Cloud — no traditional server or database
+- **Hosting**: GitHub Pages (static frontend, `cards.foggysunrise.xyz`) + PartyServer on the owner's Cloudflare account (Worker + Durable Object, `cards-server.foggysunrise.xyz`) — no traditional server or database. Hosted PartyKit shut down 23 Oct 2026; don't reintroduce `partykit` CLI/Cloud.
 - **Cost**: Free tier only — no paid infrastructure
 - **Scale**: 2–4 players per session; no need to optimize for large concurrent rooms
 - **Card art**: Customization is a code change, not a runtime config — simplifies data model
@@ -19,18 +19,19 @@ A web-based multiplayer virtual card table for a standard 52-card deck. 2–4 pl
 | Technology | Version | Purpose | Why |
 |------------|---------|---------|-----|
 | React | 18.x [UNVERIFIED] | Frontend UI, component tree, state | Project already leans toward React. Component model maps cleanly to Card, Hand, Pile, Board. Hooks make local drag state manageable. |
-| TypeScript | 5.x [UNVERIFIED] | Type safety across frontend and PartyKit server | PartyKit server is TypeScript-native. Sharing types between client and server (GameState, Card, Player) eliminates a whole class of sync bugs. |
+| TypeScript | 5.x [UNVERIFIED] | Type safety across frontend and PartyServer room server | PartyServer is TypeScript-native. Sharing types between client and server (GameState, Card, Player) eliminates a whole class of sync bugs. |
 | Vite | 5.x [UNVERIFIED] | Dev server, build tooling | Fast HMR, zero-config GitHub Pages deploys via `vite build`. Lighter than webpack for a project this size. |
 ### Real-Time Engine
 | Technology | Version | Purpose | Why |
 |------------|---------|---------|-----|
-| PartyKit | latest (no semver — deploy via CLI) [UNVERIFIED] | WebSocket room server, authoritative game state, hand masking | Already decided. Edge-hosted, in-memory per room, server can filter state per connection ID — exactly what server-authoritative hand privacy requires. |
-| partysocket | bundled with PartyKit SDK [UNVERIFIED] | Client-side WebSocket wrapper | Handles reconnection, message queuing, and typed message passing. Use instead of raw WebSocket. |
+| partyserver | 0.5.x (pinned exact) | WebSocket room server, authoritative game state, hand masking | Successor to hosted PartyKit. One SQLite-backed Durable Object per room (binding/class `Main` → `/parties/main/:room`); server filters state per connection — exactly what server-authoritative hand privacy requires. `party/worker.ts` wraps `GameRoom` (`party/index.ts`), which only depends on the local types in `party/types.ts` so Vitest can construct it directly. |
+| wrangler | 4.x (pinned exact, dev) | Local dev (`wrangler dev`, port 1999) and deploy (`wrangler deploy`) | Config in `wrangler.jsonc`. Add a new `migrations` entry whenever a Durable Object class is added, renamed or removed — wrangler does not generate them. |
+| partysocket | 1.x | Client-side WebSocket wrapper | Handles reconnection, message queuing, and typed message passing. Works unchanged against PartyServer. Use instead of raw WebSocket. |
 ### Hosting / Deployment
 | Technology | Version | Purpose | Why |
 |------------|---------|---------|-----|
 | GitHub Pages | N/A | Static frontend hosting | Free, integrated with repo, trivially configured with Vite. No server needed. |
-| PartyKit Cloud | N/A | Edge server hosting for room logic | Free hobby tier covers 2–4 player sessions at the expected usage volume. |
+| Cloudflare Workers + Durable Objects | N/A | Edge server hosting for room logic | Owner's free Cloudflare account; free plan includes SQLite-backed Durable Objects. Deployed from `deploy.yml` via `npm run deploy` with `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` secrets (GitHub-owned Actions only — no `cloudflare/wrangler-action`). |
 ### Drag-and-Drop
 | Technology | Version | Purpose | Why |
 |------------|---------|---------|-----|
@@ -39,13 +40,13 @@ A web-based multiplayer virtual card table for a standard 52-card deck. 2–4 pl
 ### Randomization
 | Technology | Version | Purpose | Why |
 |------------|---------|---------|-----|
-| Native `crypto.getRandomValues` | N/A (Web Crypto API, built-in) | Shuffle pile with cryptographically random order | No library needed. Available in all modern browsers and in Cloudflare Workers (where PartyKit runs). Fisher-Yates shuffle seeded from `crypto.getRandomValues` is the correct approach. |
+| Native `crypto.getRandomValues` | N/A (Web Crypto API, built-in) | Shuffle pile with cryptographically random order | No library needed. Available in all modern browsers and in Cloudflare Workers (where the room server runs). Fisher-Yates shuffle seeded from `crypto.getRandomValues` is the correct approach. |
 ### Supporting Libraries
 | Library | Version | Purpose | When to Use |
 |---------|---------|---------|-------------|
-| nanoid | 5.x | Generate short room codes and player IDs | nanoid's default alphabet produces URL-safe IDs. Use for room code generation on the PartyKit server. v5 dropped CJS support and uses pure ESM; confirmed working in Cloudflare Workers. |
-| zustand | 4.x [UNVERIFIED] | Local client-side UI state (drag preview, selected card, etc.) | Lightweight, no boilerplate. Use for ephemeral UI state that does not need to sync over the wire — not for game state (that lives on PartyKit). Do not put game state in zustand; it should flow from server messages. |
-| immer | 10.x [UNVERIFIED] | Immutable state updates inside zustand and PartyKit | Prevents accidental mutation of shared game state objects. Makes hand-masking logic easier to reason about. |
+| nanoid | 5.x | Generate short room codes and player IDs | nanoid's default alphabet produces URL-safe IDs. Use for room code generation on the room server. v5 dropped CJS support and uses pure ESM; confirmed working in Cloudflare Workers. |
+| zustand | 4.x [UNVERIFIED] | Local client-side UI state (drag preview, selected card, etc.) | Lightweight, no boilerplate. Use for ephemeral UI state that does not need to sync over the wire — not for game state (that lives on the room server). Do not put game state in zustand; it should flow from server messages. |
+| immer | 10.x [UNVERIFIED] | Immutable state updates inside zustand and the room server | Prevents accidental mutation of shared game state objects. Makes hand-masking logic easier to reason about. |
 ## Conventions
 
 ### dnd-kit
@@ -101,7 +102,7 @@ To run the full local stack: `npm run dev` in one terminal, `npm run dev:client`
 
 ## Architecture
 
-**Server:** `server.ts` runs on PartyKit (Cloudflare Workers). One room instance per URL slug; state is in-memory per room. All game mutations arrive as typed action messages and the server is authoritative. `viewFor(connectionId)` masks card face values before each broadcast — players receive only their own hand cards; opponents see only counts (or full cards if revealed).
+**Server:** `party/worker.ts` is the Cloudflare Worker entry: `routePartykitRequest` routes `/parties/main/:room` to a PartyServer Durable Object (`Main`), which delegates every lifecycle hook to `GameRoom` in `party/index.ts`. One Durable Object per URL slug; state lives in memory and is persisted to that object's storage. All game mutations arrive as typed action messages and the server is authoritative. `viewFor(connectionId)` masks card face values before each broadcast — players receive only their own hand cards; opponents see only counts (or full cards if revealed).
 
 **Client:** Vite + React SPA. `usePartySocket` is the single bridge between server and UI; all game state flows from server broadcasts into React state. No game state in zustand or local component state — zustand is for ephemeral UI only (drag preview, selection). Player identity is a stable token in localStorage + `?player=` URL param, preserved across reconnects and page reloads.
 
