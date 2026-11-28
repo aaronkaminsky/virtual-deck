@@ -53,7 +53,7 @@ test.describe('Phase 35 mobile edge pan', () => {
     // mobile cardW=40; right edge (x+40) lands 20px past viewport right edge
     const injectX = Math.round(canvasBox.width - 20);
     await page.evaluate(async ({ playerId, name, room, cardId, x }) => {
-      const ws = new WebSocket(`ws://localhost:1999/party/${room}?player=${playerId}&name=${encodeURIComponent(name)}`);
+      const ws = new WebSocket(`ws://localhost:1999/parties/main/${room}?player=${playerId}&name=${encodeURIComponent(name)}`);
       await new Promise<void>((resolve, reject) => {
         ws.onopen = () => {
           ws.send(JSON.stringify({ type: 'PLACE_ON_CANVAS', cardId, fromZone: 'hand', fromId: playerId, x, y: 200 }));
@@ -89,7 +89,7 @@ test.describe('Phase 35 mobile edge pan', () => {
     if (!wsParams2.cardId) throw new Error('MOBILE-01 hold: no hand card to inject');
     const injectX2 = Math.round(canvasBox.width - 20);
     await page.evaluate(async ({ playerId, name, room, cardId, x }) => {
-      const ws = new WebSocket(`ws://localhost:1999/party/${room}?player=${playerId}&name=${encodeURIComponent(name)}`);
+      const ws = new WebSocket(`ws://localhost:1999/parties/main/${room}?player=${playerId}&name=${encodeURIComponent(name)}`);
       await new Promise<void>((resolve, reject) => {
         ws.onopen = () => {
           ws.send(JSON.stringify({ type: 'PLACE_ON_CANVAS', cardId, fromZone: 'hand', fromId: playerId, x, y: 200 }));
@@ -154,7 +154,7 @@ test.describe('Phase 35 mobile edge pan', () => {
     // mobile cardW=40; x chosen so right edge (x+40) lands ~20px past viewport right edge
     const injectX = Math.round(canvasBox.width - 20);
     await page.evaluate(async ({ playerId, name, room, cardId, x }) => {
-      const ws = new WebSocket(`ws://localhost:1999/party/${room}?player=${playerId}&name=${encodeURIComponent(name)}`);
+      const ws = new WebSocket(`ws://localhost:1999/parties/main/${room}?player=${playerId}&name=${encodeURIComponent(name)}`);
       await new Promise<void>((resolve, reject) => {
         ws.onopen = () => {
           ws.send(JSON.stringify({ type: 'PLACE_ON_CANVAS', cardId, fromZone: 'hand', fromId: playerId, x, y: 200 }));
