@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import type * as Party from "partykit/server";
+import type * as Party from "../party/types";
 import type { Card } from "../src/shared/types";
 
 export function makeMockRoom(

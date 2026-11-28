@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import GameRoom, { viewFor } from "../party/index";
-import type * as Party from "partykit/server";
+import type * as Party from "../party/types";
 import { makeMockRoom, makeMockConnection, makeCard } from "./helpers";
 
 describe("REORDER_PILE_SPREAD undo", () => {

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import GameRoom, { defaultGameState, viewFor } from "../party/index";
 import type { Card, GameState, ServerEvent } from "../src/shared/types";
-import type * as Party from "partykit/server";
+import type * as Party from "../party/types";
 import { makeMockRoom as helpMakeMockRoom, makeMockConnection as helpMakeMockConnection } from "./helpers";
 
 function makeCard(id: string): Card {
