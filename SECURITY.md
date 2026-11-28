@@ -16,5 +16,5 @@ release branches.
 
 ## Scope
 
-Reports about the game client, the PartyKit room server (`party/`), and the deploy workflow are
+Reports about the game client, the PartyServer room server (Cloudflare Worker, `party/`), and the deploy workflow are
 welcome.

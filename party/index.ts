@@ -168,7 +168,6 @@ function getPlayerToken(connection: Party.Connection): string {
 }
 
 export default class GameRoom {
-  static options = { hibernate: true };
   gameState: GameState;
   attractIdleMsOverride: number | null = null;
 

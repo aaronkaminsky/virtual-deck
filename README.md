@@ -34,7 +34,7 @@ npm run dev:client
 
 Then visit `http://localhost:5173/` — `vite.config.ts` sets `base: '/'` because the site is served from the custom domain `cards.foggysunrise.xyz`.
 
-**No `.env` file needed for local dev.** The client (`src/hooks/usePartySocket.ts`) defaults to `localhost:1999` when `VITE_PARTYKIT_HOST` is unset and `import.meta.env.DEV` is true. You only need to set `VITE_PARTYKIT_HOST` for production builds (done via the GitHub Actions secret documented in the Deploy section).
+**No `.env` file needed for local dev.** The client (`src/hooks/usePartySocket.ts`) defaults to `localhost:1999` when `VITE_PARTYKIT_HOST` is unset and `import.meta.env.DEV` is true. You only need to set `VITE_PARTYKIT_HOST` for production builds (it is hardcoded in the build step of `.github/workflows/deploy.yml`, not a secret).
 
 ### Command Reference
 
@@ -108,7 +108,7 @@ The frontend is built by Vite and deployed via the workflow at `.github/workflow
 
 **Deploying:**
 
-- **Automatic:** push to `main` — GitHub Actions runs `npm ci`, `npm run build`, and uploads `dist/` as a Pages artifact.
+- **Automatic:** push to `main` — GitHub Actions runs `npm ci`, `npm run deploy` (deploys the room server Worker), `npm run build`, and uploads `dist/` as a Pages artifact.
 - **Manual:** in the GitHub UI, go to **Actions → Deploy to GitHub Pages → Run workflow** (this triggers `workflow_dispatch`).
 
 The deployed page URL is shown as the `page_url` output of the workflow run.
