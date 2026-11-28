@@ -13,6 +13,11 @@ updates:
         dependency-type: development
       production-dependencies:
         dependency-type: production
+      # Security fixes arrive together in one PR instead of one PR each.
+      security-updates:
+        applies-to: security-updates
+        patterns:
+          - "*"
 
   - package-ecosystem: github-actions
     directory: /
@@ -20,3 +25,7 @@ updates:
       interval: weekly
     cooldown:
       default-days: 14
+    groups:
+      github-actions:
+        patterns:
+          - "*"
