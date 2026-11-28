@@ -146,3 +146,12 @@ For a clean first-time deploy of a fresh fork, run in this order:
 1. `npx partykit login` then `npm run deploy` — produces the PartyKit host URL.
 2. Edit `.github/workflows/deploy.yml` line 32: set `VITE_PARTYKIT_HOST` to the host URL printed by `npm run deploy`.
 3. Push to `main` (or run the workflow manually) — frontend builds with the correct server host and goes live on GitHub Pages.
+
+## Credits
+
+- **Card faces and jokers** (`public/cards/jumbo/*.png`): [Jumbo Index Playing Cards](https://opengameart.org/content/jumbo-index-playing-cards) by Saul Spatz, released under CC0 (public domain).
+- **Sound effects** (`public/sounds/`): from [Pixabay](https://pixabay.com/sound-effects/), used under the [Pixabay Content License](https://pixabay.com/service/license-summary/). They are not covered by this project's licence; see [`public/sounds/README.md`](public/sounds/README.md).
+
+## License
+
+The code, and the card back (`public/cards/jumbo/back.svg`), are licensed under the [Apache License 2.0](LICENSE). The card art and sound effects credited above keep their own licences.
