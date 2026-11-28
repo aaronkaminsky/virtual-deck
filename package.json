@@ -3,16 +3,16 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "predev": "lsof -ti :1999 | xargs kill -9 2>/dev/null || true",
-    "dev": "partykit dev",
+    "predev": "lsof -ti tcp:1999 -sTCP:LISTEN | xargs kill -9 2>/dev/null || true",
+    "dev": "wrangler dev",
     "dev:client": "vite",
     "build": "vite build",
-    "deploy": "partykit deploy",
+    "deploy": "wrangler deploy",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p party"
   },
   "dependencies": {
     "@base-ui/react": "^1.3.0",
@@ -26,6 +26,7 @@
     "lottie-web": "^5.13.0",
     "lucide-react": "^1.7.0",
     "nanoid": "^6.0.1",
+    "partyserver": "0.5.10",
     "partysocket": "^1.1.16",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
@@ -34,15 +35,16 @@
     "tw-animate-css": "^1.4.0"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "5.20261113.1",
     "@playwright/mcp": "^0.0.70",
     "@playwright/test": "^1.59.1",
     "@types/node": "^25.5.0",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.1",
-    "partykit": "^0.0.115",
     "shadcn": "^4.1.2",
     "typescript": "^6.0.2",
-    "vitest": "^4.1.2"
+    "vitest": "^4.1.2",
+    "wrangler": "4.162.0"
   }
 }

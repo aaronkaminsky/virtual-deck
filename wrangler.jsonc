@@ -1,0 +1,12 @@
+{
+  "name": "virtual-deck",
+  "main": "party/worker.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "durable_objects": {
+    "bindings": [{ "name": "Main", "class_name": "Main" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Main"] }],
+  "routes": [{ "pattern": "cards-server.foggysunrise.xyz", "custom_domain": true }],
+  "dev": { "port": 1999 }
+}
