@@ -5,8 +5,9 @@ import { ATTRACT_ANTICS, TOKEN_IDS } from "../src/shared/types";
 const ALLOWED_ORIGINS = [
   "http://localhost:5173",
   "https://aaronkaminsky.github.io",
+  "https://cards.foggysunrise.xyz",
 ];
-const PROD_ORIGIN = "https://aaronkaminsky.github.io";
+const PROD_ORIGIN = "https://cards.foggysunrise.xyz";
 
 export function corsHeaders(origin: string | null): Record<string, string> {
   const allow = origin && ALLOWED_ORIGINS.includes(origin) ? origin : PROD_ORIGIN;

@@ -30,15 +30,13 @@ jobs:
           node-version: lts/*
           cache: npm
       - run: npm ci
+      - run: npm run deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       - run: npm run build
         env:
-          VITE_PARTYKIT_HOST: virtual-deck.aaronkaminsky.partykit.dev
-      - run: |
-          mkdir -p ~/.partykit
-          printf '%s' "$PARTYKIT_TOKEN" > ~/.partykit/config.json
-          npm run deploy
-        env:
-          PARTYKIT_TOKEN: ${{ secrets.PARTYKIT_TOKEN }}
+          VITE_PARTYKIT_HOST: cards-server.foggysunrise.xyz
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
