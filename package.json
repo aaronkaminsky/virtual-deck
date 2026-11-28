@@ -43,6 +43,6 @@
     "partykit": "^0.0.115",
     "shadcn": "^4.1.2",
     "typescript": "^6.0.2",
-    "vitest": "^4.1.2"
+    "vitest": "^4.1.11"
   }
 }
