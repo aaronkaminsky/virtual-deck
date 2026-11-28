@@ -90,11 +90,12 @@ A web-based multiplayer virtual card table for a standard 52-card deck. 2–4 pl
 
 | Command | Purpose |
 |---------|---------|
-| `npm run dev` | Start PartyKit server (`partykit dev`) |
+| `npm run dev` | Start PartyServer room server locally on port 1999 (`wrangler dev`) |
 | `npm run dev:client` | Start Vite frontend (`vite`) |
+| `npm run deploy` | Deploy room server to Cloudflare (`wrangler deploy`) |
 | `npm test` | Run Vitest unit tests |
 | `npm run test:e2e` | Run Playwright e2e tests |
-| `npm run typecheck` | TypeScript check (`tsc --noEmit`) |
+| `npm run typecheck` | TypeScript check (`tsc --noEmit && tsc --noEmit -p party`) |
 
 To run the full local stack: `npm run dev` in one terminal, `npm run dev:client` in another.
 
