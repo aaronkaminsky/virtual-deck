@@ -8,5 +8,6 @@
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Main"] }],
   "routes": [{ "pattern": "cards-server.foggysunrise.xyz", "custom_domain": true }],
+  "workers_dev": false,
   "dev": { "port": 1999 }
 }
