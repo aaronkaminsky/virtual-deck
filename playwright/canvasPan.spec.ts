@@ -49,7 +49,7 @@ async function injectCardOnCanvas(page: Page, x: number) {
   });
   if (!wsParams.cardId) throw new Error('injectCardOnCanvas: no hand card available to inject');
   await page.evaluate(async ({ playerId, name, room, cardId, x }) => {
-    const ws = new WebSocket(`ws://localhost:1999/party/${room}?player=${playerId}&name=${encodeURIComponent(name)}`);
+    const ws = new WebSocket(`ws://localhost:1999/parties/main/${room}?player=${playerId}&name=${encodeURIComponent(name)}`);
     await new Promise<void>((resolve, reject) => {
       ws.onopen = () => {
         ws.send(JSON.stringify({ type: 'PLACE_ON_CANVAS', cardId, fromZone: 'hand', fromId: playerId, x, y: 200 }));

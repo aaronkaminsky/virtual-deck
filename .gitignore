@@ -1,6 +1,6 @@
 node_modules/
 dist/
-.partykit/
+.wrangler/
 .claude/
 .env
 .env.local

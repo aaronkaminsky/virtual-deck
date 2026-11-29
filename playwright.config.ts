@@ -19,7 +19,7 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
     },
     {
-      command: 'npx partykit dev',
+      command: 'npx wrangler dev',
       port: 1999,
       reuseExistingServer: !process.env.CI,
     },

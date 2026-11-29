@@ -1,12 +1,13 @@
-import type * as Party from "partykit/server";
+import type * as Party from "./types";
 import type { AttractAntic, CanvasCard, Card, ClientAction, ClientGameState, ClientPile, EffectKind, GameState, MaskedCard, ServerEvent, Suit, Rank, Token } from "../src/shared/types";
 import { ATTRACT_ANTICS, TOKEN_IDS } from "../src/shared/types";
 
 const ALLOWED_ORIGINS = [
   "http://localhost:5173",
   "https://aaronkaminsky.github.io",
+  "https://cards.foggysunrise.xyz",
 ];
-const PROD_ORIGIN = "https://aaronkaminsky.github.io";
+const PROD_ORIGIN = "https://cards.foggysunrise.xyz";
 
 export function corsHeaders(origin: string | null): Record<string, string> {
   const allow = origin && ALLOWED_ORIGINS.includes(origin) ? origin : PROD_ORIGIN;
@@ -166,8 +167,7 @@ function getPlayerToken(connection: Party.Connection): string {
   return state?.playerToken ?? connection.id;
 }
 
-export default class GameRoom implements Party.Server {
-  static options = { hibernate: true };
+export default class GameRoom {
   gameState: GameState;
   attractIdleMsOverride: number | null = null;
 
@@ -254,7 +254,7 @@ export default class GameRoom implements Party.Server {
       (await this.room.storage.get<number>("attractIdleMsOverride")) ?? null;
   }
 
-  async onRequest(req: Party.Request): Promise<Response> {
+  async onRequest(req: Request): Promise<Response> {
     const origin = req.headers.get("Origin");
     const headers = { ...corsHeaders(origin), "Content-Type": "application/json" };
     if (req.method === "OPTIONS") {

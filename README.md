@@ -22,39 +22,39 @@ npm install
 
 ### Start the Dev Stack
 
-The local stack has two processes that must run simultaneously: the PartyKit server and the Vite frontend. Open two terminals.
+The local stack has two processes that must run simultaneously: the Wrangler-hosted room server and the Vite frontend. Open two terminals.
 
 ```bash
-# Terminal 1 — PartyKit server (port 1999)
+# Terminal 1 — room server via Wrangler (port 1999)
 npm run dev
 
 # Terminal 2 — Vite frontend (port 5173)
 npm run dev:client
 ```
 
-Then visit `http://localhost:5173/virtual-deck/` — note the `/virtual-deck/` path, which is required because `vite.config.ts` sets `base: '/virtual-deck/'` for GitHub Pages routing.
+Then visit `http://localhost:5173/` — `vite.config.ts` sets `base: '/'` because the site is served from the custom domain `cards.foggysunrise.xyz`.
 
-**No `.env` file needed for local dev.** The client (`src/hooks/usePartySocket.ts`) defaults to `localhost:1999` when `VITE_PARTYKIT_HOST` is unset and `import.meta.env.DEV` is true. You only need to set `VITE_PARTYKIT_HOST` for production builds (done via the GitHub Actions secret documented in the Deploy section).
+**No `.env` file needed for local dev.** The client (`src/hooks/usePartySocket.ts`) defaults to `localhost:1999` when `VITE_PARTYKIT_HOST` is unset and `import.meta.env.DEV` is true. You only need to set `VITE_PARTYKIT_HOST` for production builds (it is hardcoded in the build step of `.github/workflows/deploy.yml`, not a secret).
 
 ### Command Reference
 
 | Command | Purpose |
 |---------|---------|
-| `npm run dev` | Start PartyKit server (`partykit dev`) on port 1999 |
+| `npm run dev` | Start the room server (`wrangler dev`) on port 1999 |
 | `npm run dev:client` | Start Vite frontend (`vite`) on port 5173 |
 | `npm test` | Run Vitest unit tests once |
 | `npm run test:watch` | Run Vitest in watch mode |
 | `npm run test:e2e` | Run Playwright e2e tests |
 | `npm run test:e2e:ui` | Run Playwright with the interactive UI runner |
-| `npm run typecheck` | TypeScript check (`tsc --noEmit`) |
+| `npm run typecheck` | TypeScript check (client and `party/`) |
 | `npm run build` | Production build (Vite) — output to `dist/` |
-| `npm run deploy` | Deploy PartyKit server (`partykit deploy`) |
+| `npm run deploy` | Deploy the room server to Cloudflare (`wrangler deploy`) |
 
 ## Architecture
 
-Virtual Deck is split into two parts: a React/Vite frontend deployed on GitHub Pages, and a PartyKit server running on Cloudflare's edge. The PartyKit server owns all game state in memory per room. It filters outgoing messages per connection so each player only receives their own hand data (hand masking). The client drives actions (move card, deal, shuffle) via typed messages; the server applies them, then broadcasts the updated state to each connected player with masking applied. Shared TypeScript types live in `src/shared/` and are imported by both the client and the `party/index.ts` server.
+Virtual Deck is split into two parts: a React/Vite frontend deployed on GitHub Pages, and a room server running on Cloudflare Workers (Durable Objects) via PartyServer. The server owns all game state in memory per room. It filters outgoing messages per connection so each player only receives their own hand data (hand masking). The client drives actions (move card, deal, shuffle) via typed messages; the server applies them, then broadcasts the updated state to each connected player with masking applied. Shared TypeScript types live in `src/shared/` and are imported by both the client and the `party/index.ts` server.
 
-The PartyKit server entrypoint is `party/index.ts` (declared in `partykit.json`). Hand masking is implemented via a per-connection `viewFor` function — the server never calls `room.broadcast` directly, so each player's hand is filtered before it leaves the server. For the reasoning behind these decisions, see [.planning/PROJECT.md](.planning/PROJECT.md).
+The Worker entrypoint is `party/worker.ts` (declared in `wrangler.jsonc`), which wraps the `GameRoom` logic in `party/index.ts`. Hand masking is implemented via a per-connection `viewFor` function — the server never calls `room.broadcast` directly, so each player's hand is filtered before it leaves the server. For the reasoning behind these decisions, see [.planning/PROJECT.md](.planning/PROJECT.md).
 
 ## Tests
 
@@ -92,7 +92,7 @@ In CI, Playwright always starts fresh servers regardless of what is running.
 
 ## Deploy
 
-Virtual Deck deploys to two distinct targets: the static frontend goes to GitHub Pages, and the PartyKit server runs on Cloudflare's edge via PartyKit Cloud. Each target has independent setup and deploy commands.
+Virtual Deck deploys to two distinct targets: the static frontend goes to GitHub Pages, and the room server runs on Cloudflare Workers. Both are deployed by the same workflow on push to `main`; each can also be deployed by hand.
 
 ### Frontend (GitHub Pages)
 
@@ -102,50 +102,39 @@ The frontend is built by Vite and deployed via the workflow at `.github/workflow
 
 1. **Enable GitHub Pages.** In the repo on GitHub, go to **Settings → Pages**. Under "Build and deployment", set **Source** to `GitHub Actions`. (The workflow uses the official `actions/deploy-pages@v4` action.)
 
-2. **Confirm the PartyKit host in `.github/workflows/deploy.yml`.** The `VITE_PARTYKIT_HOST` env var on line 32 is hardcoded to `virtual-deck.aaronkaminsky.partykit.dev` for the canonical deployment. If you fork, update this value to your own PartyKit host after your first server deploy (see Server section below).
+2. **Confirm the server host in `.github/workflows/deploy.yml`.** The `VITE_PARTYKIT_HOST` env var on the build step is hardcoded to `cards-server.foggysunrise.xyz` for the canonical deployment. If you fork, set it to your own Worker host (see Server section below).
 
-3. **Confirm `vite.config.ts` `base` matches the GitHub Pages path.** The repo ships with `base: '/virtual-deck/'` because the published URL is `https://<owner>.github.io/virtual-deck/`. If you fork to a repo with a different name, update `base` accordingly.
+3. **Confirm `vite.config.ts` `base` matches the site path.** The repo ships with `base: '/'` because the site is served from the custom domain `cards.foggysunrise.xyz`. If you fork without a custom domain, set `base` to `/<repo-name>/`.
 
 **Deploying:**
 
-- **Automatic:** push to `main` — GitHub Actions runs `npm ci`, `npm run build`, and uploads `dist/` as a Pages artifact.
+- **Automatic:** push to `main` — GitHub Actions runs `npm ci`, `npm run deploy` (deploys the room server Worker), `npm run build`, and uploads `dist/` as a Pages artifact.
 - **Manual:** in the GitHub UI, go to **Actions → Deploy to GitHub Pages → Run workflow** (this triggers `workflow_dispatch`).
 
 The deployed page URL is shown as the `page_url` output of the workflow run.
 
-### Server (PartyKit Cloud)
+### Server (Cloudflare Workers)
 
-The PartyKit server lives at `party/index.ts` and is deployed to PartyKit Cloud (Cloudflare's edge). PartyKit's hobby tier covers 2–4 player sessions at this project's expected usage.
+The room server is `party/worker.ts` (class `Main`, a PartyServer Durable Object) wrapping `party/index.ts`, configured by `wrangler.jsonc` (Worker name `virtual-deck`, custom domain `cards-server.foggysunrise.xyz`). It runs on Cloudflare's free tier.
 
 **One-time setup:**
 
-1. **Authenticate with PartyKit.** From the repo root:
+1. **Create an API token.** In the Cloudflare dashboard, go to **My Profile → API Tokens → Create Token** and use the **Edit Cloudflare Workers** template. Scope it to your account and the `foggysunrise.xyz` zone. If custom-domain creation fails on the first deploy, add **Zone → DNS → Edit** to the token.
 
-   ```bash
-   npx partykit login
-   ```
+2. **Add GitHub Actions secrets.** In the repo, go to **Settings → Secrets and variables → Actions** and add `CLOUDFLARE_API_TOKEN` (the token above) and `CLOUDFLARE_ACCOUNT_ID` (your Cloudflare account ID).
 
-   This opens a browser flow that links your local CLI to a PartyKit account.
-
-2. **Confirm the PartyKit project name.** `partykit.json` declares `"name": "virtual-deck"`. The first deploy will create a project under your PartyKit account at `<project-name>.<your-account>.partykit.dev`.
-
-3. **Update `deploy.yml` (if you forked).** After your first server deploy, copy the resulting host (printed by `npm run deploy`) and update `VITE_PARTYKIT_HOST` at line 32 of `.github/workflows/deploy.yml`. The frontend build embeds this value at compile time, so the file must be updated before the next frontend deploy.
+3. **Update config (if you forked).** Change the `routes` custom domain in `wrangler.jsonc` and `VITE_PARTYKIT_HOST` in `.github/workflows/deploy.yml` to your own host, and add your site origin to `ALLOWED_ORIGINS` in `party/index.ts`.
 
 **Deploying:**
+
+- **Automatic:** the `deploy.yml` workflow runs `npm run deploy` on every push to `main`, before building the frontend.
+- **Manual:** authenticate once with `npx wrangler login`, then run:
 
 ```bash
 npm run deploy
 ```
 
-This runs `partykit deploy` and pushes `party/index.ts` to PartyKit Cloud. The CLI prints the deployed host URL on success.
-
-### First-time deploy order
-
-For a clean first-time deploy of a fresh fork, run in this order:
-
-1. `npx partykit login` then `npm run deploy` — produces the PartyKit host URL.
-2. Edit `.github/workflows/deploy.yml` line 32: set `VITE_PARTYKIT_HOST` to the host URL printed by `npm run deploy`.
-3. Push to `main` (or run the workflow manually) — frontend builds with the correct server host and goes live on GitHub Pages.
+This runs `wrangler deploy` and publishes the Worker. Check it with `curl -s https://cards-server.foggysunrise.xyz/parties/main/smoke`, which returns occupancy JSON.
 
 ## Credits
 

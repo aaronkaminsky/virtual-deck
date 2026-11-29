@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import GameRoom, { defaultGameState } from "../party/index";
 import type { Card, GameState, ServerEvent } from "../src/shared/types";
-import type * as Party from "partykit/server";
+import type * as Party from "../party/types";
 
 function makeCard(id: string, faceUp = false): Card {
   return { id, suit: "spades", rank: "A", faceUp };

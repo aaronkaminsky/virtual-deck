@@ -16,12 +16,14 @@ describe('corsHeaders', () => {
       .toBe('http://localhost:5173');
     expect(corsHeaders('https://aaronkaminsky.github.io')['Access-Control-Allow-Origin'])
       .toBe('https://aaronkaminsky.github.io');
+    expect(corsHeaders('https://cards.foggysunrise.xyz')['Access-Control-Allow-Origin'])
+      .toBe('https://cards.foggysunrise.xyz');
   });
   it('falls back to the prod origin for unknown or null origins', () => {
     expect(corsHeaders('https://evil.example')['Access-Control-Allow-Origin'])
-      .toBe('https://aaronkaminsky.github.io');
+      .toBe('https://cards.foggysunrise.xyz');
     expect(corsHeaders(null)['Access-Control-Allow-Origin'])
-      .toBe('https://aaronkaminsky.github.io');
+      .toBe('https://cards.foggysunrise.xyz');
   });
   it('only advertises GET and OPTIONS', () => {
     expect(corsHeaders(null)['Access-Control-Allow-Methods']).toBe('GET, OPTIONS');
